@@ -61,7 +61,7 @@ class _FlightScreenState extends State<FlightScreen> {
   double roll = 0;
   double pitch = 0;
 
-  double? altitude;
+  double? rangefinderDistance;
   double? battery;
 
   bool armed = false;
@@ -190,7 +190,8 @@ class _FlightScreenState extends State<FlightScreen> {
       armCommandRequested = false;
       navAltHoldRequested = false;
       inFlight = false;
-      altitude = null;
+      // altitude = null;
+      rangefinderDistance = null;
       battery = null;
       flightMode = 'UNKNOWN';
     });
@@ -330,7 +331,8 @@ class _FlightScreenState extends State<FlightScreen> {
         droneStatus = 'CONNECTION FAILED';
         connectionError = error.toString();
         flightControllerConnected = false;
-        altitude = null;
+        // altitude = null;
+        rangefinderDistance = null;
         battery = null;
         armed = false;
         inFlight = false;
@@ -380,19 +382,28 @@ class _FlightScreenState extends State<FlightScreen> {
     ]);
     final modeValid = _boolFrom(status, ['mode_valid', 'modeValid']);
 
-    final altitudeValue =
-        _numberFrom(telemetry, [
-          'altitudeMeters',
-          'altitude_meters',
-          'altitude',
-          'altitude_m',
-        ]) ??
-        _numberFrom(status, [
-          'altitudeMeters',
-          'altitude_meters',
-          'altitude',
-          'altitude_m',
-        ]);
+    // final altitudeValue =
+    //     _numberFrom(telemetry, [
+    //       'altitudeMeters',
+    //       'altitude_meters',
+    //       'altitude',
+    //       'altitude_m',
+    //     ]) ??
+    //     _numberFrom(status, [
+    //       'altitudeMeters',
+    //       'altitude_meters',
+    //       'altitude',
+    //       'altitude_m',
+    //     ]);
+    final rangefinderValue = _numberFrom(telemetry, [
+      'rangefinder_m',
+      'rangefinderMeters',
+    ]);
+
+    final rangefinderValid = _boolFrom(telemetry, [
+      'rangefinder_valid',
+      'rangefinderValid',
+    ]);
     final batteryValue =
         _numberFrom(telemetry, [
           'batteryPercent',
@@ -405,10 +416,10 @@ class _FlightScreenState extends State<FlightScreen> {
           'battery_percent_remaining',
         ]);
 
-    final altitudeValid = _boolFrom(telemetry, [
-      'altitudeValid',
-      'altitude_valid',
-    ]);
+    // final altitudeValid = _boolFrom(telemetry, [
+    //   'altitudeValid',
+    //   'altitude_valid',
+    // ]);
     final batteryValid = _boolFrom(telemetry, [
       'batteryValid',
       'battery_valid',
@@ -437,8 +448,11 @@ class _FlightScreenState extends State<FlightScreen> {
         flightMode = 'UNKNOWN';
       }
 
-      altitude = altitudeValue != null && altitudeValid != false
-          ? altitudeValue
+      // altitude = altitudeValue != null && altitudeValid != false
+      //     ? altitudeValue
+      //     : null;
+      rangefinderDistance = rangefinderValue != null && rangefinderValid == true
+          ? rangefinderValue
           : null;
       battery = batteryValue != null && batteryValid != false
           ? batteryValue
@@ -464,7 +478,8 @@ class _FlightScreenState extends State<FlightScreen> {
             flightControllerConnected = false;
             armCommandRequested = false;
             navAltHoldRequested = false;
-            altitude = null;
+            // altitude = null;
+            rangefinderDistance = null;
             battery = null;
             armed = false;
             inFlight = false;
@@ -511,7 +526,8 @@ class _FlightScreenState extends State<FlightScreen> {
       navAltHoldRequested = false;
       inFlight = false;
       flightControllerConnected = false;
-      altitude = null;
+      // altitude = null;
+      rangefinderDistance = null;
       battery = null;
       flightMode = 'UNKNOWN';
       droneStatus = 'DISCONNECTED';
@@ -730,7 +746,10 @@ class _FlightScreenState extends State<FlightScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final joystickSize = (constraints.maxHeight * 0.58).clamp(120.0, 290.0);
+            final joystickSize = (constraints.maxHeight * 0.58).clamp(
+              120.0,
+              290.0,
+            );
 
             return Column(
               children: [
@@ -831,11 +850,34 @@ class _FlightScreenState extends State<FlightScreen> {
           const Spacer(),
 
           // Altitudine în HUD, fără card mare.
+          // Column(
+          //   crossAxisAlignment: CrossAxisAlignment.center,
+          //   children: [
+          //     const Text(
+          //       '⌃  ALT',
+          //       style: TextStyle(
+          //         color: muted,
+          //         fontSize: 10,
+          //         letterSpacing: 1.4,
+          //       ),
+          //     ),
+          //     Text(
+          //       altitude == null ? '-- m' : '${altitude!.toStringAsFixed(1)} m',
+          //       style: const TextStyle(
+          //         color: Colors.white,
+          //         fontSize: 20,
+          //         fontWeight: FontWeight.w700,
+          //       ),
+          //     ),
+          //   ],
+          // ),
+
+          // Distanta fata de sol, masurata de VL53L1X.
           Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Text(
-                '⌃  ALT',
+                '⌄  GROUND',
                 style: TextStyle(
                   color: muted,
                   fontSize: 10,
@@ -843,7 +885,9 @@ class _FlightScreenState extends State<FlightScreen> {
                 ),
               ),
               Text(
-                altitude == null ? '-- m' : '${altitude!.toStringAsFixed(1)} m',
+                rangefinderDistance == null
+                    ? '-- m'
+                    : '${rangefinderDistance!.toStringAsFixed(2)} m',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
